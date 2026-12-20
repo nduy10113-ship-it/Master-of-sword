@@ -1,0 +1,50 @@
+name: Build Master of Sword (Forge 1.21.11)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '8'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Download Forge MDK & Build
+        run: |
+          mkdir -p /tmp/mos-src /tmp/mos-build
+          unzip -q MasterOfSword-GitHubActions.zip -d /tmp/mos-src
+          curl -fsSL -o /tmp/mdk.zip "https://maven.minecraftforge.net/net/minecraftforge/forge/1.21.11-61.2.6/forge-1.21.11-61.2.6-mdk.zip"
+          unzip -q /tmp/mdk.zip -d /tmp/mos-build
+          rm -rf /tmp/mos-build/src/main/java/com/example
+          cp -rf /tmp/mos-src/src/. /tmp/mos-build/src/
+          cp -f /tmp/mos-src/gradle.properties /tmp/mos-build/gradle.properties
+          chmod +x /tmp/mos-build/gradlew
+          cd /tmp/mos-build
+          ./gradlew build --no-daemon \
+            -Dorg.gradle.java.installations.auto-detect=true \
+            -Dorg.gradle.java.installations.auto-download=true
+          mkdir -p dist
+          cp build/libs/*.jar dist/
+          ls -lh dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masterofsword-1.21.11-forge
+          path: dist/*.jar
